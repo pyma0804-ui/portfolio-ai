@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>AI Квиз</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+font-family:Arial;
+color:white;
+}
+
+/* фон */
+body::before{
+content:"";
+position:fixed;
+width:100%;
+height:100%;
+background:url("space.png") center/cover no-repeat;
+z-index:-2;
+}
+
+body::after{
+content:"";
+position:fixed;
+width:100%;
+height:100%;
+background:rgba(10,20,40,0.5);
+z-index:-1;
+}
+
+/* карточка */
+.card{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:rgba(20,30,50,0.9);
+padding:40px;
+border-radius:20px;
+text-align:center;
+width:360px;
+z-index:10;
+}
+
+/* кнопки */
+button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+background:#2E5B9A;
+color:white;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+background:#3f73bb;
+}
+
+canvas{
+position:fixed;
+top:0;
+left:0;
+z-index:0;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="card" id="app"></div>
+
+<script>
+
+// ===== КВИЗ (НЕ ТРОГАЛ) =====
+
+const app = document.getElementById("app");
+
+let step = 0;
+let answers = [];
+
+function render(){
+
+if(step==0){
+app.innerHTML=`
+<h2>Хочешь понять, какой AI тебе подойдет?</h2>
+<button onclick="next()">Начать</button>`;
+}
+
+if(step==1){
+app.innerHTML=`
+<h3>Тебе AI нужен для чего?</h3>
+<button onclick="choose('self')">Для себя</button>
+<button onclick="choose('work')">Для работы</button>
+<button onclick="choose('fun')">Просто интересно</button>`;
+}
+
+if(step==2){
+app.innerHTML=`
+<h3>Как ты хочешь работать?</h3>
+<button onclick="choose('fast')">Быстро и просто</button>
+<button onclick="choose('system')">Системно</button>
+<button onclick="choose('learn')">Пока разобраться</button>`;
+}
+
+if(step==3){
+app.innerHTML=`
+<h3>Насколько тебе важен результат?</h3>
+<button onclick="choose('quick')">Быстро получить эффект</button>
+<button onclick="choose('deep')">Глубоко выстроить систему</button>`;
+}
+
+if(step==4){
+
+let result = getResult();
+
+if(result=="photo"){
+app.innerHTML=`
+<h2>Тебе подойдет нейрофотосессия</h2>
+<p>Быстрый визуальный результат под задачу</p>
+<button onclick="go()">Перейти в консультацию</button>`;
+}
+
+if(result=="bot"){
+app.innerHTML=`
+<h2>Тебе нужен AI-бот</h2>
+<p>Автоматизация процессов и заявок</p>
+<button onclick="go()">Перейти в консультацию</button>`;
+}
+
+if(result=="system"){
+app.innerHTML=`
+<h2>Тебе нужна AI-система</h2>
+<p>Выстроим архитектуру под задачи</p>
+<button onclick="go()">Перейти в консультацию</button>`;
+}
+
+startFlash();
+}
+}
+
+function next(){
+step++;
+render();
+}
+
+function choose(val){
+answers.push(val);
+step++;
+render();
+}
+
+function getResult(){
+
+if(answers.includes("work") && answers.includes("system")) return "bot";
+if(answers.includes("self") && answers.includes("fast")) return "photo";
+
+return "system";
+}
+
+function go(){
+alert("Здесь будет переход в бот");
+}
+
+render();
+
+
+// ===== ЭФФЕКТЫ (ИСПРАВЛЕННЫЕ) =====
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let centerX = canvas.width/2;
+let centerY = canvas.height/2;
+
+let points = [];
+
+for(let i=0;i<100;i++){
+points.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+vx:(Math.random()-0.5)*1.5,
+vy:(Math.random()-0.5)*1.5
+});
+}
+
+let collect = false;
+let explode = false;
+let flash = 0;
+
+function animate(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// линии
+for(let i=0;i<points.length;i++){
+for(let j=i+1;j<points.length;j++){
+
+let dx=points[i].x-points[j].x;
+let dy=points[i].y-points[j].y;
+let dist=Math.sqrt(dx*dx+dy*dy);
+
+if(dist<140){
+ctx.beginPath();
+ctx.moveTo(points[i].x,points[i].y);
+ctx.lineTo(points[j].x,points[j].y);
+ctx.strokeStyle="rgba(120,170,255,"+(1-dist/140)+")";
+ctx.stroke();
+}
+}
+}
+
+// движение
+points.forEach(p=>{
+
+if(explode){
+p.x += p.vx * 6;
+p.y += p.vy * 6;
+}
+else if(!collect){
+p.x+=p.vx;
+p.y+=p.vy;
+}else{
+p.x += (centerX - p.x)*0.04;
+p.y += (centerY - p.y)*0.04;
+}
+
+ctx.beginPath();
+ctx.arc(p.x,p.y,2,0,Math.PI*2);
+ctx.fillStyle="white";
+ctx.fill();
+});
+
+drawFlash();
+
+requestAnimationFrame(animate);
+}
+
+animate();
+
+
+// ===== ФИНАЛЬНЫЙ ВАУ-ЭФФЕКТ =====
+
+function startFlash(){
+
+explode = true;
+
+setTimeout(()=>{
+explode = false;
+collect = true;
+},300);
+
+flash = 1;
+}
+
+function drawFlash(){
+
+if(flash>0){
+
+let radius = flash * 1600;
+
+let g = ctx.createRadialGradient(
+centerX,centerY,0,
+centerX,centerY,radius
+);
+
+g.addColorStop(0,"rgba(255,255,255,1)");
+g.addColorStop(0.2,"rgba(120,170,255,0.9)");
+g.addColorStop(1,"rgba(0,0,0,0)");
+
+ctx.fillStyle = g;
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+flash -= 0.02;
+}
+}
+
+</script>
+</body>
+</html>
